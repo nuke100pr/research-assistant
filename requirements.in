@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+python-multipart
+python-dotenv
+pwdlib[argon2]
+psycopg[binary,pool]
+langchain-text-splitters
+langchain-openai
+pypdf
+onnxruntime
+tokenizers
+numpy
+httpx
+pytest

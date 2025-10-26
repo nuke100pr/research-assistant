@@ -1,7 +1,11 @@
 """Page-local retrieval and provenance-preserving extractive answers."""
 
-import io, json, os, re
+import io
+import json
+import os
+import re
 from functools import lru_cache
+
 import numpy as np
 import onnxruntime as ort
 from langchain_text_splitters import RecursiveCharacterTextSplitter

@@ -1,19 +1,27 @@
-import json, os, secrets, re, time
+import json
+import os
+import re
+import secrets
+import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
-from threading import Thread, BoundedSemaphore
+from threading import BoundedSemaphore, Thread
 from typing import Annotated
 from uuid import UUID
-from fastapi import FastAPI, HTTPException, Depends, Request, Response, UploadFile
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
-from psycopg.errors import UniqueViolation, ForeignKeyViolation
-from backend.store import pool, worker, stop
+
 from ai.rag import answer, embed, encoder
+from backend.store import pool, stop, worker
 
 
 @asynccontextmanager
@@ -43,6 +51,8 @@ async def guard(request: Request, call_next):
     if request.method != "GET":
         if request.headers.get("x-folio") != "1":
             return JSONResponse({"detail": "Missing request header"}, 403)
+        if request.headers.get("transfer-encoding"):
+            return JSONResponse({"detail": "Send a fixed-length request"}, 411)
         if int(request.headers.get("content-length") or 0) > 11_000_000:
             return JSONResponse({"detail": "Request too large"}, 413)
         auth = request.url.path in ["/auth/register", "/auth/login"]
@@ -74,6 +84,37 @@ async def duplicate(request, exc):
 @app.exception_handler(ForeignKeyViolation)
 async def changed(request, exc):
     return JSONResponse({"detail": "Source changed. Refresh the workspace."}, 409)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    # Never echo passwords or source text on invalid requests.
+    return JSONResponse(
+        {
+            "detail": "Invalid input. Check the highlighted fields.",
+            "fields": [e["loc"] for e in exc.errors()],
+        },
+        422,
+    )
+
+
+class Source(BaseModel):
+    name: str
+    page: int | None
+    passage: str
+    document: UUID
+    chunk: UUID
+
+
+class Turn(BaseModel):
+    id: UUID
+    workspace: UUID
+    conversation: UUID
+    question: str
+    answer: str
+    model: str
+    created: datetime
+    sources: list[Source]
 
 
 class Credentials(BaseModel):
@@ -329,7 +370,7 @@ def thread(db, user, cid):
     )
 
 
-@app.get("/conversations/{cid}")
+@app.get("/conversations/{cid}", response_model=list[Turn])
 def history(cid: UUID, user: User):
     with pool.connection() as db:
         thread(db, user, cid)
@@ -394,6 +435,13 @@ def run_chat(data, user):
         raise HTTPException(502, "Answer service unavailable. Try local mode.") from exc
     with pool.connection() as db:
         scope(db, user, w)
+        if ids:
+            locked = db.execute(
+                "SELECT d.id FROM documents d JOIN chunks k ON k.document=d.id WHERE k.id=ANY(%s) AND d.workspace=%s FOR SHARE OF d",
+                (ids, w),
+            ).fetchall()
+            if len(locked) != len(set(ids)):
+                raise HTTPException(409, "A source was removed. Ask again.")
         if not cid:
             cid = db.execute(
                 "INSERT INTO conversations(workspace,name) VALUES(%s,%s) RETURNING id",
@@ -409,7 +457,7 @@ def run_chat(data, user):
     return next(x for x in history(cid, user) if x["id"] == mid)
 
 
-@app.post("/chat")
+@app.post("/chat", response_model=Turn)
 def chat(data: Ask, user: User):
     if not slots.acquire(blocking=False):
         raise HTTPException(429, "Busy. Try again shortly.")

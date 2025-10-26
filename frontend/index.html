@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Folio · Research assistant</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <template id="logo"
+      ><div class="logo">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <path
+            d="M2 4Q13 4 17 11V33Q12 26 2 26ZM34 4Q23 4 19 11V33Q24 26 34 26Z"
+            fill="currentColor"
+          />
+          <path
+            d="M5 11L14 16M5 17L14 22M31 11L22 16M31 17L22 22"
+            stroke="var(--paper)"
+            fill="none"
+          /></svg
+        >Folio
+      </div></template
+    >
+    <div id="alert" role="alert" hidden></div>
+    <main id="gate" hidden>
+      <section id="cover">
+        <div class="identity"></div>
+        <div>
+          <div class="label">Research assistant</div>
+          <h1>Read deeply.<br /><i>Trace every answer.</i></h1>
+          <p>
+            Ask your papers a question and follow each answer back to the
+            passage it came from.
+          </p>
+        </div>
+        <svg
+          id="land"
+          viewBox="0 0 720 400"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <circle cx="500" cy="158" r="75" fill="#eaa172" />
+        </svg>
+      </section>
+      <section class="access">
+        <form id="auth">
+          <h2 id="title">Welcome back</h2>
+          <p id="subtitle">Sign in to your private research workspace.</p>
+          <label
+            >Email address<input
+              type="email"
+              name="email"
+              autocomplete="email"
+              placeholder="you@university.edu"
+              required
+          /></label>
+          <label
+            >Password<input
+              type="password"
+              name="password"
+              minlength="10"
+              maxlength="160"
+              placeholder="At least 10 characters"
+              autocomplete="current-password"
+              required
+          /></label>
+          <button class="primary" id="submit">Sign in →</button>
+          <div id="switch">
+            <span>New to Folio?</span>
+            <button type="button" id="toggle">Create an account</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <main id="desk" hidden>
+      <aside>
+        <div class="identity"></div>
+        <div class="row">
+          <select id="spaces" aria-label="Current workspace"></select
+          ><button id="add" title="New workspace" aria-label="New workspace">
+            ＋
+          </button>
+        </div>
+        <button id="new" class="primary">＋ New conversation</button>
+        <div class="label">Conversations</div>
+        <div id="threads"></div>
+        <footer>
+          <small id="email"></small><button id="remove">Delete workspace</button
+          ><button id="logout">Sign out</button>
+        </footer>
+      </aside>
+      <section id="chat">
+        <header class="row">
+          <button id="menu">☰ Library</button><strong id="thread"></strong
+          ><button id="rename">Rename</button
+          ><button id="delete">Delete</button>
+        </header>
+        <div id="reading" aria-live="polite"></div>
+        <form id="ask">
+          <textarea
+            rows="2"
+            required
+            minlength="2"
+            maxlength="1000"
+            placeholder="Ask a question about your sources…"
+            aria-label="Question"
+          ></textarea>
+          <div class="row">
+            <span id="mode">Local excerpts</span
+            ><button class="primary">Ask ↑</button>
+          </div>
+        </form>
+        <label id="consent" hidden
+          ><input type="checkbox" id="cloud" /> Send my question, relevant prior
+          question and retrieved passages to OpenAI for quote selection.</label
+        >
+      </section>
+      <section id="library">
+        <h3>Sources <span id="count"></span></h3>
+        <label class="upload"
+          >＋ Add a source<input id="file" type="file" accept=".pdf,.md,.txt"
+        /></label>
+        <p>PDF, Markdown or TXT · Up to 10 MB</p>
+        <div id="files"></div>
+        <p id="tip">
+          Check files to narrow your search. Leave all unchecked to search every
+          ready source.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

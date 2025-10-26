@@ -1,8 +1,11 @@
-import os, json
+import json
+import os
 from threading import Event
+
 from dotenv import load_dotenv
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+
 from ai.rag import embed, split
 
 load_dotenv()

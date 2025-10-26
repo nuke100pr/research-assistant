@@ -165,7 +165,7 @@ tenacity==9.2.1
     # via langchain-core
 tiktoken==0.14.0
     # via langchain-openai
-tokenizers==1.0.0
+tokenizers==0.23.3
     # via -r requirements.in
 tqdm==4.70.2
     # via huggingface-hub

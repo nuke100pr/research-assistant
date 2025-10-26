@@ -1,8 +1,11 @@
 """Run against a disposable database and running API. Deletes only test-owned accounts."""
 
+import os
+import time
 from uuid import uuid4
-import os, time
+
 import httpx
+
 from ai.rag import Quote, Selection, verify
 from backend.store import pool
 
